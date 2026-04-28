@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="description" content="MatControl — Sistema profissional de controle de estoque com QR Code">
+    <title>MatControl — Controle de Estoque</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="assets/css/styles.css">
+
+    <!-- Vendors via CDN -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.10/html5-qrcode.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+
+    <script type="module" src="assets/js/app.js" defer></script>
+</head>
+<body>
+    <!-- Boot screen -->
+    <div id="boot" class="boot" data-testid="boot-screen">
+        <div class="boot-mark">
+            <span class="boot-dot"></span>
+            <span class="boot-dot"></span>
+            <span class="boot-dot"></span>
+        </div>
+    </div>
+
+    <!-- Auth shell (login / first-run) -->
+    <div id="auth-shell" class="auth-shell" hidden>
+        <aside class="auth-brand">
+            <div class="auth-brand-inner">
+                <div class="brand-mark">
+                    <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        <path d="m3.3 7 8.7 5 8.7-5"/>
+                        <path d="M12 22V12"/>
+                    </svg>
+                </div>
+                <h1 class="auth-brand-title">MatControl</h1>
+                <p class="auth-brand-tag">Sistema de inventário com leitura QR. Rápido, auditável, offline-first.</p>
+                <ul class="auth-brand-list">
+                    <li><span class="dot"></span> Movimentações atômicas e auditadas</li>
+                    <li><span class="dot"></span> Geração e leitura de QR Code embutidas</li>
+                    <li><span class="dot"></span> Relatórios e exportação CSV</li>
+                    <li><span class="dot"></span> Multiusuário com perfis Admin & Operador</li>
+                </ul>
+                <div class="auth-brand-foot">
+                    <span class="kbd">v2.0</span>
+                    <span>Persistência local · IndexedDB</span>
+                </div>
+            </div>
+            <div class="auth-grid-bg" aria-hidden="true"></div>
+        </aside>
+
+        <main class="auth-main">
+            <div class="auth-top">
+                <button class="icon-btn" id="auth-theme-toggle" aria-label="Alternar tema" data-testid="auth-theme-toggle">
+                    <i data-lucide="sun-moon"></i>
+                </button>
+            </div>
+
+            <div class="auth-card-wrap">
+                <!-- Login form -->
+                <form id="login-form" class="auth-card" data-testid="login-form" hidden>
+                    <span class="eyebrow">Acessar conta</span>
+                    <h2 class="auth-title">Entrar no MatControl</h2>
+                    <p class="auth-sub">Use suas credenciais para acessar o painel.</p>
+
+                    <label class="field">
+                        <span>Usuário</span>
+                        <input type="text" id="login-username" autocomplete="username" required data-testid="login-username">
+                    </label>
+                    <label class="field">
+                        <span>Senha</span>
+                        <input type="password" id="login-password" autocomplete="current-password" required data-testid="login-password">
+                    </label>
+
+                    <div class="auth-error" id="login-error" hidden></div>
+
+                    <button type="submit" class="btn btn-primary btn-block" data-testid="login-submit">
+                        <span>Entrar</span>
+                        <i data-lucide="arrow-right"></i>
+                    </button>
+
+                    <p class="auth-hint">Esqueceu a senha? Solicite a um administrador.</p>
+                </form>
+
+                <!-- First-run admin creation -->
+                <form id="setup-form" class="auth-card" data-testid="setup-form" hidden>
+                    <span class="eyebrow">Primeira execução</span>
+                    <h2 class="auth-title">Criar administrador</h2>
+                    <p class="auth-sub">Nenhum usuário encontrado. Cadastre o primeiro administrador para começar.</p>
+
+                    <label class="field">
+                        <span>Nome</span>
+                        <input type="text" id="setup-name" required data-testid="setup-name">
+                    </label>
+                    <label class="field">
+                        <span>Usuário</span>
+                        <input type="text" id="setup-username" autocomplete="username" required data-testid="setup-username">
+                    </label>
+                    <label class="field">
+                        <span>Senha (mínimo 6 caracteres)</span>
+                        <input type="password" id="setup-password" autocomplete="new-password" minlength="6" required data-testid="setup-password">
+                    </label>
+
+                    <div class="auth-error" id="setup-error" hidden></div>
+
+                    <button type="submit" class="btn btn-primary btn-block" data-testid="setup-submit">
+                        <span>Criar conta administrativa</span>
+                        <i data-lucide="shield-check"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- App shell -->
+    <div id="app-shell" class="app-shell" hidden>
+        <aside class="sidebar" id="sidebar" data-testid="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-mark sm">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        <path d="m3.3 7 8.7 5 8.7-5"/>
+                        <path d="M12 22V12"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <strong>MatControl</strong>
+                    <span>Gestão de estoque</span>
+                </div>
+            </div>
+
+            <nav class="nav" aria-label="Navegação principal">
+                <span class="nav-label">Operação</span>
+                <a class="nav-item" data-route="dashboard" data-testid="nav-dashboard">
+                    <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+                </a>
+                <a class="nav-item" data-route="scanner" data-testid="nav-scanner">
+                    <i data-lucide="scan-line"></i><span>Scanner QR</span>
+                </a>
+                <a class="nav-item" data-route="materials" data-testid="nav-materials">
+                    <i data-lucide="package"></i><span>Materiais</span>
+                </a>
+                <a class="nav-item" data-route="movements" data-testid="nav-movements">
+                    <i data-lucide="repeat"></i><span>Movimentações</span>
+                </a>
+
+                <span class="nav-label">Análise</span>
+                <a class="nav-item" data-route="reports" data-testid="nav-reports">
+                    <i data-lucide="bar-chart-3"></i><span>Relatórios</span>
+                </a>
+                <a class="nav-item" data-route="alerts" data-testid="nav-alerts">
+                    <i data-lucide="triangle-alert"></i><span>Alertas</span>
+                    <span class="badge" id="alerts-badge" hidden>0</span>
+                </a>
+
+                <span class="nav-label admin-only">Administração</span>
+                <a class="nav-item admin-only" data-route="users" data-testid="nav-users">
+                    <i data-lucide="users"></i><span>Usuários</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="user-chip" id="user-chip" data-testid="user-chip">
+                    <div class="avatar" id="user-avatar">M</div>
+                    <div class="user-meta">
+                        <strong id="user-name">—</strong>
+                        <span id="user-role">—</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main">
+            <header class="topbar">
+                <button class="icon-btn lg-hidden" id="menu-btn" aria-label="Abrir menu" data-testid="menu-btn">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div class="topbar-title">
+                    <span class="crumb">MatControl</span>
+                    <i data-lucide="chevron-right"></i>
+                    <strong id="page-crumb">Dashboard</strong>
+                </div>
+                <div class="topbar-actions">
+                    <button class="icon-btn" id="theme-toggle" aria-label="Alternar tema" data-testid="theme-toggle">
+                        <i data-lucide="sun-moon"></i>
+                    </button>
+                    <button class="btn btn-ghost" id="logout-btn" data-testid="logout-btn">
+                        <i data-lucide="log-out"></i>
+                        <span>Sair</span>
+                    </button>
+                </div>
+            </header>
+
+            <main id="page" class="page" data-testid="page-content"></main>
+        </div>
+
+        <div class="sidebar-overlay" id="sidebar-overlay" hidden></div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Modal root -->
+    <div id="modal-root"></div>
+</body>
+</html>
